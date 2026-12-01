@@ -2851,6 +2851,29 @@ textarea.ox-q{min-height:96px;font-size:16px;font-weight:500;line-height:1.55}
 .ox-exn{margin:4px 0 0}
 .ox-exm{margin-top:10px;font-size:12px;line-height:1.5;color:var(--faint)}
 .cx-face.cx-back .ox-res{margin-right:38px}
+/* 틀린 것만 */
+.cd-test.ox-wro{background:var(--fail-soft);color:var(--fail)}
+.cd-test.ox-wro b{font-weight:800}
+.cf-hrow{display:flex;align-items:center;gap:8px}
+.cf-hrow .cf-h{flex:1;min-width:0}
+.ox-wb{flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 10px;border-radius:999px;background:var(--fail-soft);color:var(--fail);font-size:12.5px;font-weight:700;white-space:nowrap}
+.ox-wb b{font-weight:800;font-variant-numeric:tabular-nums}
+.ox-wb.sm{height:26px;padding:0 9px;font-size:12px}
+.ps-top .ox-wb{margin-left:auto}
+.ps-top .ox-wb+.ps-tg{margin-left:6px}
+.cd-acts{flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
+.cd-acts>*{flex:none;white-space:nowrap}
+.cd-acts .cd-test.ox-wro{flex:none}
+/* 퀘스트 비우기 */
+.qh-reset{order:99;margin-left:auto;height:30px;padding:0 12px;border-radius:var(--r);font-size:12.5px;font-weight:700;color:var(--muted);box-shadow:inset 0 0 0 1px var(--sep)}
+.qh-reset:hover{color:var(--fail);box-shadow:inset 0 0 0 1px var(--fail)}
+.qr{display:flex;flex-direction:column;gap:2px}
+.qr-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--sep)}
+.qr-t{flex:1;display:flex;flex-direction:column;gap:2px}
+.qr-t b{font-size:15px;font-weight:700}
+.qr-t span{font-size:12.5px;color:var(--muted)}
+.qr-note{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.sh-btn.qr-del{color:var(--fail)}
 </style>
 
 <div class="wrap"><main id="view"></main></div>
@@ -3400,10 +3423,10 @@ function optMerge(title,body){
 /* 선지 성취도 일정.
    하루에 처음 낸 답만 셈(같은 날 다시 본 건 기억이 남아 있어서 부풀려지니까).
    성취도 m(0~1) = 최근일수록 무겁게 본 평균: 처음엔 그냥 평균, 쌓이면 최근 답 40% · 그 전 24% · …
-   e = 센 날 수. 10번 전까지는 '측정 중': 앎이면 2일 뒤, 모름이면 내일.
-   10번부터: 모름이면 내일, 앎이면 성취도 구간(1·2·3·5·7·14·21일) × 연속 앎이 길수록 최대 2배, 최대 45일.
+   e = 센 날 수. 3번 전까지는 '측정 중': 앎이면 2일 뒤, 모름이면 내일.
+   3번부터: 모름이면 내일, 앎이면 성취도 구간(1·2·3·5·7·14·21일) × 연속 앎이 길수록 최대 2배, 최대 45일.
    단 지난번 띄운 날수의 2.5배를 못 넘어서 2→5→12→30→45처럼 점점 늘어남 */
-var OPT_NEED=10;
+var OPT_NEED=3;
 function optDays(hist){var out=[],seen={};(hist||[]).forEach(function(x){if(x&&!seen[x[0]]){seen[x[0]]=1;out.push(x[1]?1:0);}});return out;}
 function optStep(m,e,x){var a=Math.max(.4,1/(e+1));return e?m+a*(x-m):x;}
 function optIv(m,st){var b=m<.5?1:m<.6?2:m<.7?3:m<.8?5:m<.9?7:m<.95?14:21;return Math.min(45,Math.round(b*(1+.25*Math.min(Math.max(st-1,0),4))));}
@@ -5706,9 +5729,38 @@ function questView(t){
   }
   return h('section',{class:'quest'},kids);
 }
+/* 퀘스트 비우기: 복습 박스 전부(모의고사 오답에서 옮겨 온 것 포함). 모의고사 점수·오답 기록은 안 건드림.
+   반복퀘스트·프로젝트는 골라서. 되돌리기 가능 */
+function openQuestReset(){
+  if(activeSheet||busy)return;
+  var mine=state.items.slice(),fromMock=mine.filter(function(it){return !!it.src;}).length;
+  var pick={items:mine.length>0,reps:false,projects:false};
+  var row=function(key,label,n,note){
+    var sw=switchEl(pick[key],label,function(v){pick[key]=v;});if(!n)sw.disabled=true;
+    return h('div',{class:'qr-row'},h('div',{class:'qr-t'},h('b',null,label),h('span',null,n+'개'+(note?' · '+note:''))),sw);
+  };
+  var body=h('div',{class:'qr'},
+    row('items','복습 박스',mine.length,'오늘 할 일·밀린 할 일·창고 전부'+(fromMock?' (모의고사 오답에서 옮긴 '+fromMock+'개 포함)':'')),
+    row('reps','반복퀘스트',state.reps.length),
+    row('projects','프로젝트 퀘스트',state.projects.length),
+    h('p',{class:'qr-note'},'모의고사 탭의 점수·오답 기록은 그대로 둬요 · 오답은 나중에 다시 퀘스트로 옮길 수 있어요'),
+    h('p',{class:'qr-note'},'지운 뒤 잠깐 뜨는 ‘되돌리기’로 바로 살릴 수 있어요'));
+  var api=openSheet({title:'퀘스트 비우기',primary:'지우기',body:body,onPrimary:function(){
+    if(!pick.items&&!pick.reps&&!pick.projects){toast('지울 걸 골라 주세요');return;}
+    var keep={items:state.items.slice(),reps:state.reps.slice(),projects:state.projects.slice()},n=0;
+    if(pick.items){n+=mine.length;state.items=[];}
+    if(pick.reps){n+=state.reps.length;state.reps=[];}
+    if(pick.projects){n+=state.projects.length;state.projects=[];}
+    saveNow();api.close();renderView();updateBadges();
+    toastUndo(n+'개를 지웠어요',function(){state.items=keep.items;state.reps=keep.reps;state.projects=keep.projects;saveNow();renderView();updateBadges();toast('되살렸어요');});
+  }});
+  if(api.primary)api.primary.classList.add('qr-del');
+}
 function questHead(full){
+  var rb=h('button',{class:'qh-reset',type:'button',title:'퀘스트 비우기'},'비우기');
+  rb.addEventListener('click',openQuestReset);
   return h('div',{class:'qhead',id:'qsum',role:'status'},
-    h('h1',null,'퀘스트'),
+    h('h1',null,'퀘스트'),rb,
     full?h('span',{class:'qh-stat'},'오늘은 휴무'):[
       h('div',{class:'qh-meter','aria-hidden':'true'},h('i')),
       h('span',{class:'qh-stat'},'완료',h('b',{class:'qs-done'},'0'),h('span',{class:'qs-goal'},'/0')),
@@ -7550,7 +7602,11 @@ function openPartStats(sid,k){
     var tg=null;
     if(nk){tg=h('button',{class:'ps-tg',type:'button','aria-expanded':String(!!open[f.id]),'aria-label':'하위 폴더 '+nk+'개'},'폴더 '+nk,iconEl('chev'));
       tg.addEventListener('click',function(){open[f.id]=!open[f.id];draw();});}
-    return h('div',{class:'ps-row'+(kid?' kid':'')},h('div',{class:'ps-top'},nm,tg),bar(st),nums(st));
+    var wb=null;
+    if(k==='ox'){var wx=oxWrong(sid,f?(kid&&f.id===undefined?function(){return false;}:function(c){return kid?c.f===f.id:inFolder(c,f.id);}):function(c){return !c.f;});
+      if(wx.length){wb=h('button',{class:'ox-wb sm',type:'button',title:'틀린 것만 암기'},'✗ 틀린 ',h('b',null,String(wx.length)));
+        wb.addEventListener('click',function(){api.close();setTimeout(function(){oxWrongStart(sid,f?f.id:'_none',wx);},380);});}}
+    return h('div',{class:'ps-row'+(kid?' kid':'')},h('div',{class:'ps-top'},nm,wb,tg),bar(st),nums(st));
   };
   var body=h('div',{class:'pst'});
   function srt(arr){if(sort==='low')arr.sort(function(a,b){return a.st.ach-b.st.ach||a.i-b.i;});return arr;}
@@ -7585,7 +7641,7 @@ function openPartStats(sid,k){
   var api=openSheet({title:(sj?sj.name:'')+' '+(k==='ox'?'OX':'선지')+' 성취도',primary:false,cancel:'닫기',body:body});
   api.sheet.classList.add('ps-sheet');
 }
-function cardGroups(FD,list,lim,t,sel,selecting,OPT,filtered,rest){
+function cardGroups(FD,list,lim,t,sel,selecting,OPT,filtered,rest,OXS){
   var left=lim,wrap=h('div',{class:'cf-groups'});
   rest=rest||{name:'폴더 없음',has:function(c){return !c.f;}};
   var groups=FD.map(function(f){return {f:f,id:f.id,name:f.name,kids:folderKids(f.id).length,xs:list.filter(function(c){return inFolder(c,f.id);})};});
@@ -7601,7 +7657,9 @@ function cardGroups(FD,list,lim,t,sel,selecting,OPT,filtered,rest){
       if(g.f){g.f.fold=!g.f.fold;if(!g.f.fold)delete g.f.fold;saveNow();}else ui.cardNoneFold=!ui.cardNoneFold;
       renderView();
     });
-    wrap.appendChild(h('section',{class:'cf-g'+(fold?' folded':''),'data-fid':g.id},hd,body));
+    var wb=null;
+    if(OXS){var wx=oxWrong(OXS,g.f?function(c){return inFolder(c,g.f.id);}:rest.has);if(wx.length)wb=oxWrongBtn(OXS,g.f?g.f.id:null,wx,'sm');}
+    wrap.appendChild(h('section',{class:'cf-g'+(fold?' folded':''),'data-fid':g.id},wb?h('div',{class:'cf-hrow'},hd,wb):hd,body));
   });
   return wrap;
 }
@@ -7685,7 +7743,10 @@ function cardsView(_t,mode){
   var STAR=OX&&F==='star';
   var test=h('button',{class:'cd-test',type:'button',disabled:!all.length},iconEl('play'),STAR?['★ 별표 암기 ',h('b',null,String(cnt.star))]:OX?(cnt.due?['암기 ',h('b',null,String(cnt.due))]:'암기 연습'):cnt.due?['시험 ',h('b',null,String(cnt.due))]:'연습');
   test.addEventListener('click',function(){if(STAR)oxStart(ui.cardSid,FO,'study',false,list.filter(function(c){return c.a==='O'||c.a==='X';}).map(function(c){return c.id;}));else if(OX)oxStart(ui.cardSid,FO,'study',!cnt.due);else startCardTest(ui.cardSid,!cnt.due,null,K,FO);});
-  if(OX){var exam=h('button',{class:'cd-test ox-exam',type:'button',disabled:!all.length},iconEl('check'),'시험');exam.addEventListener('click',function(){oxExamSheet(ui.cardSid,FO);});test=[test,exam];}
+  if(OX){var wr=all.filter(function(c){return cardKind(c)==='no'&&(c.a==='O'||c.a==='X');});
+    var wrB=h('button',{class:'cd-test ox-wro',type:'button',disabled:!wr.length,title:'마지막에 틀린 문제만 · 지금 고른 범위'},'✗ 틀린 것 ',h('b',null,String(wr.length)));
+    wrB.addEventListener('click',function(){oxWrongStart(ui.cardSid,FO,wr);});
+    var exam=h('button',{class:'cd-test ox-exam',type:'button',disabled:!all.length},iconEl('check'),'시험');exam.addEventListener('click',function(){oxExamSheet(ui.cardSid,FO);});test=[test,exam,wrB];}
   var add=h('button',{class:'add-btn lab',type:'button'},iconEl('plus'),OX?'OX':OPT?'선지':'카드');
   add.addEventListener('click',function(){cardInsAfter=null;openCardSheet(null,K);});
   var pick=h('button',{class:'cd-selb',type:'button',disabled:!all.length},'선택');
@@ -7751,7 +7812,7 @@ function cardsView(_t,mode){
     h('div',{'data-fade':'1'},tabs),
     frow?h('div',{'data-fade':'1'},frow):null,
     all.length?h('div',{'data-fade':'1'},fs):null,
-    all.length?(!FO&&FD.length?cardGroups(TOP,list,lim,t,sel,!!S,OPT,!!F):foF&&!foF.p&&KIDS.length?cardGroups(KIDS,list,lim,t,sel,!!S,OPT,!!F,{name:foF.name+' 바로 안',has:function(c){return c.f===foF.id;}}):cardList(h('div',{class:'cd-list'+(OPT?' opt':'')},list.slice(0,lim).map(function(c){return cardEl(c,t,sel);})),!!S)):
+    all.length?(!FO&&FD.length?cardGroups(TOP,list,lim,t,sel,!!S,OPT,!!F,null,OX?ui.cardSid:null):foF&&!foF.p&&KIDS.length?cardGroups(KIDS,list,lim,t,sel,!!S,OPT,!!F,{name:foF.name+' 바로 안',has:function(c){return c.f===foF.id;}},OX?ui.cardSid:null):cardList(h('div',{class:'cd-list'+(OPT?' opt':'')},list.slice(0,lim).map(function(c){return cardEl(c,t,sel);})),!!S)):
     FO?h('div',{class:'cd-empty','data-fade':'1'},h('p',null,'이 폴더는 비어 있어요'),h('p',{class:'cd-hint'},'이 폴더를 고른 채로 + '+(OPT?'선지':'카드')+'를 누르면 여기로 들어가요. 이미 있는 카드는 ‘선택’에서 골라 ‘폴더로’ 옮기면 돼요.')):h('div',{class:'cd-empty','data-fade':'1'},
       h('p',null,OX?'아직 OX 문제가 없어요':OPT?'아직 선지가 없어요':'아직 카드가 없어요'),
       h('p',{class:'cd-hint'},OX?'문제를 적고 정답 O·X를 고른 다음 해설을 붙여요. 암기는 하나 풀 때마다 바로 정답과 해설을 보여 주고, 시험은 개수를 정해 랜덤으로 풀고 끝에 점수와 오답을 보여 줘요.':OPT?'기출 선지나 조문을 그대로 적어요. 시험에선 문장만 보고 아는지 판단해서 알면 오른쪽, 모르면 왼쪽으로 밀어요. 해설은 적어도 되고 비워도 돼요.':'제목, 앞글자, 내용만 적으면 돼요. 내용은 줄마다 하나씩, 앞에 공백을 두면 아래 단계로 들어가요.')),
@@ -8214,8 +8275,16 @@ function openOxSheet(c){
    시험(exam): 개수만큼 랜덤, 끝까지 정답 안 보여 줌 → 끝에 점수·오답·해설
    둘 다 기록하면 선지와 같은 성취도 일정(optAnswer). 연습은 기록 안 함 */
 var OXQ=null;
+/* 틀린 것만: 마지막 답이 틀린 OX. 풀면 복습 기록도 그대로 남김 */
+function oxWrong(sid,has){return cardsOf(sid,'ox').filter(function(c){return has(c)&&cardKind(c)==='no'&&(c.a==='O'||c.a==='X');});}
+function oxWrongStart(sid,fid,xs){if(!xs.length){toast('틀린 문제가 없어요');return;}oxStart(sid,fid,'study',false,xs.map(function(c){return c.id;}),'틀린 것');}
+function oxWrongBtn(sid,fid,xs,cls){
+  var b=h('button',{class:'ox-wb'+(cls?' '+cls:''),type:'button',title:'틀린 것만 암기'},'✗ 틀린 ',h('b',null,String(xs.length)));
+  b.addEventListener('click',function(e){e.stopPropagation();oxWrongStart(sid,fid,xs);});
+  return b;
+}
 function oxPool(sid,fid){return cardsOf(sid,'ox').filter(function(c){return inFolder(c,fid)&&(c.a==='O'||c.a==='X');});}
-function oxStart(sid,fid,mode,practice,ids){
+function oxStart(sid,fid,mode,practice,ids,tag){
   if(activeSheet||busy)return;
   var t=cardT(),pool=oxPool(sid,fid),list;
   if(ids)list=ids.map(cardById).filter(Boolean);
@@ -8225,7 +8294,7 @@ function oxStart(sid,fid,mode,practice,ids){
   if(mode==='exam'&&typeof practice==='number')list=shuffled(list).slice(0,practice);else list=shuffled(list);
   var sj=subjectById(sid),fo=fid&&fid!=='_none'?folderById(fid):null;
   OXQ={sid:sid,t:t,mode:mode,rec:mode==='exam'||!practice,ids:list.map(function(c){return c.id;}),i:0,res:[],busy:false,phase:'q',cur:null,
-    name:(sj?sj.name:'OX')+' OX'+(fo?' · '+fo.name:fid==='_none'?' · 폴더 없음':'')};
+    name:(sj?sj.name:'OX')+' OX'+(fo?' · '+fo.name:fid==='_none'?' · 폴더 없음':'')+(tag?' · '+tag:'')};
   oxOpen();
 }
 function oxExamSheet(sid,fid){
