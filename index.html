@@ -7141,6 +7141,21 @@ CARD_PACKS.push({id:'reads-tax300-1203',reads:{subj:'세법',book:'계산문제 
   ['소득세법',['종합소득Ⅰ (이자소득, 배당소득)','종합소득Ⅱ (사업소득)','종합소득Ⅲ (근로소득, 연금소득, 기타소득)','종합소득Ⅳ (소득금액 및 세액계산의 특례)','종합소득세액의 계산','퇴직소득세의 계산','양도소득세의 계산과 납세절차']],
   ['부록',['주관식 문제']]
 ]}});
+/* 세법 과목 찾기: 이름을 바꿔도 찾게. 이름 → 목차(법인세법·소득세법·부가가치세법) → OX 폴더(10개년 빈출·법인·소득·부가) 순으로 점수 */
+function taxSubject(nm){
+  var best=null,bs=0,norm=function(t){return String(t||'').replace(/\s+/g,'');};
+  state.subjects.forEach(function(x){
+    var sc=0,n=norm(x.name);
+    if(n===norm(nm))sc+=100;else if(/세법|세무|세금|조세/.test(n))sc+=50;
+    var secs=(state.chapters&&state.chapters[x.id])||[];
+    if(secs.some(function(sec){return /^(법인세법|소득세법|부가가치세법)$/.test(norm(sec.name));}))sc+=30;
+    var fs=(state.cardFolders||[]).filter(function(f){return f.sid===x.id&&!f.p;}).map(function(f){return norm(f.name);});
+    if(fs.indexOf('10개년빈출')>=0)sc+=20;
+    if(['법인','소득','부가'].filter(function(k){return fs.indexOf(k)>=0;}).length>=2)sc+=20;
+    if(sc>bs){bs=sc;best=x;}
+  });
+  return best;
+}
 function seedPacks(){
   var done=(state.packs||[]).slice(),ch=false;
   CARD_PACKS.forEach(function(p){
@@ -7169,7 +7184,7 @@ function seedPacks(){
     }
     if(p.reads){
       if(done.indexOf(p.id)<0){
-        var rs=state.subjects.filter(function(x){return x.name===p.reads.subj;})[0];
+        var rs=taxSubject(p.reads.subj);
         if(rs){
           if(!state.readStruct)state.readStruct={};if(!state.readBook)state.readBook={};
           state.readStruct[rs.id]=p.reads.struct.map(function(sec){return {name:sec[0],chs:sec[1].map(function(nm,i){return {n:i+1,name:nm};})};});
